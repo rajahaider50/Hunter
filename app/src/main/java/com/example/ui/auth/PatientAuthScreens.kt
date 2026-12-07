@@ -110,7 +110,7 @@ fun PatientSplashScreen(
                     verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.logo_homigo_emblem),
+                        painter = painterResource(id = R.drawable.homigo_logo_icon),
                         contentDescription = BilingualText("Homigo Care emblem", "ہومیگو کیئر نشان").resolve(language),
                         modifier = Modifier.size(92.dp),
                         contentScale = ContentScale.Fit,

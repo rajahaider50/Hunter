@@ -479,7 +479,7 @@ private fun PortalGatewayScreen(
                     verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.logo_homigo_emblem),
+                        painter = painterResource(id = R.drawable.homigo_logo_icon),
                         contentDescription = BilingualText("Homigo Care emblem", "ہومیگو کیئر نشان").resolve(language),
                         modifier = Modifier.size(Dimens.EmblemSize),
                         contentScale = ContentScale.Fit,

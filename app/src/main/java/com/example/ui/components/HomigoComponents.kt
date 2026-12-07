@@ -88,7 +88,7 @@ fun HomigoWordmarkHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(
-            painter = painterResource(id = R.drawable.logo_homigo_wordmark),
+            painter = painterResource(id = R.drawable.homigo_wordmark),
             contentDescription = stringResource(R.string.cd_homigo_logo),
             modifier = Modifier
                 .height(Dimens.HeroLogoHeight)
@@ -98,7 +98,7 @@ fun HomigoWordmarkHeader(
         if (showTagline) {
             Spacer(modifier = Modifier.height(Dimens.Space4))
             Image(
-                painter = painterResource(id = R.drawable.logo_homigo_tagline),
+                painter = painterResource(id = R.drawable.homigo_tagline),
                 contentDescription = stringResource(R.string.brand_tagline),
                 modifier = Modifier
                     .height(22.dp)
