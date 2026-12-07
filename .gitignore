@@ -26,13 +26,11 @@ debug.keystore.base64
 *.keystore
 *.jks
 
-# Firebase Config (Never commit sensitive project configs)
-google-services.json
+# Firebase Admin/Legacy Local Files (Keep Android client google-services.json & firebase_applet_config.xml un-ignored so AI Studio snapshots preserve them)
 firebase-applet-config.json
-firebase_applet_config.xml
 *-debug.log
 node_modules/
 
-# Build Artifacts (Distribute via GitHub Releases, not Git commits)
-*.apk
+# Build Artifacts: app/build/ is ignored via /app/.gitignore; keep root milestone .apk visible for AI Studio download
 *.aab
+
