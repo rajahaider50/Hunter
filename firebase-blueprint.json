@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "BootstrapConfig": {
+      "title": "BootstrapConfig",
+      "description": "Idempotent governance bootstrap marker and prototype environment banner metadata.",
+      "type": "object",
+      "properties": {
+        "schemaVersion": { "type": "integer", "description": "Schema revision number" },
+        "environmentMode": { "type": "string", "enum": ["DEMO", "PRODUCTION"] },
+        "initializedByUid": { "type": "string", "description": "UID of first authenticated initializer" },
+        "initializedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "supportedLanguages": { "type": "array", "description": "Supported UI locale codes" },
+        "demoBannerNotice": { "type": "string", "description": "Mandatory prototype disclosure banner" }
+      },
+      "required": ["schemaVersion", "environmentMode", "initializedByUid", "initializedAt", "supportedLanguages", "demoBannerNotice"]
+    },
+    "ServiceZone": {
+      "title": "ServiceZone",
+      "description": "Territorial coverage zone with Pakistani provincial/ICT regulatory mapping.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "cityName": { "type": "string" },
+        "provinceOrTerritory": { "type": "string" },
+        "regulatorName": { "type": "string" },
+        "activeStatus": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "PILOT_DEMO"] },
+        "environmentMode": { "type": "string", "enum": ["DEMO", "PRODUCTION"] },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "cityName", "provinceOrTerritory", "regulatorName", "activeStatus", "environmentMode", "createdByUid", "createdAt"]
+    },
+    "Account": {
+      "title": "Account",
+      "description": "Authenticated user account isolating Patient and Professional portals.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "portalMode": { "type": "string", "enum": ["PATIENT", "PROFESSIONAL"] },
+        "activePortal": { "type": "string", "enum": ["PATIENT", "PROFESSIONAL"] },
+        "registeredPortals": { "type": "array" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phoneE164Masked": { "type": "string" },
+        "phoneChannel": { "type": "string", "enum": ["SMS", "WHATSAPP", "NONE"] },
+        "phoneVerificationMode": { "type": "string", "enum": ["DEMO_SIMULATED", "UNVERIFIED", "VERIFIED"] },
+        "identityStatus": { "type": "string", "enum": ["NOT_SUBMITTED", "MANUAL_REVIEW_PENDING", "VERIFIED_DEMO", "REJECTED"] },
+        "cnicMasked": { "type": "string" },
+        "selectedAgeBand": { "type": "string", "enum": ["ADULT", "MINOR_WITH_GUARDIAN"] },
+        "languageCode": { "type": "string", "enum": ["en", "ur"] },
+        "environmentMode": { "type": "string", "enum": ["DEMO", "PRODUCTION"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "portalMode", "activePortal", "registeredPortals", "displayName", "phoneChannel", "phoneVerificationMode", "identityStatus", "languageCode", "environmentMode", "createdAt", "updatedAt"]
+    },
+    "ConsentRecord": {
+      "title": "ConsentRecord",
+      "description": "Immutable append-only record of an unbundled granular user consent choice.",
+      "type": "object",
+      "properties": {
+        "accountUid": { "type": "string" },
+        "category": { "type": "string", "enum": ["TERMS_OF_SERVICE", "HEALTH_RECORD_PROCESSING", "CARE_DELIVERY", "IDENTITY_VERIFICATION", "LOCATION_BOOKING", "FAMILY_ACCESS", "NOTIFICATIONS", "MARKETING"] },
+        "granted": { "type": "boolean" },
+        "consentVersion": { "type": "string" },
+        "languageCode": { "type": "string", "enum": ["en", "ur"] },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accountUid", "category", "granted", "consentVersion", "languageCode", "recordedAt"]
+    },
+    "PatientProfile": {
+      "title": "PatientProfile",
+      "description": "Distinct patient profile and identity verification record owned by an account.",
+      "type": "object",
+      "properties": {
+        "ownerAccountUid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "relationshipToOwner": { "type": "string", "enum": ["SELF", "CHILD", "PARENT", "SPOUSE", "DEPENDENT"] },
+        "ageBand": { "type": "string", "enum": ["PEDIATRIC", "ADULT", "ELDERLY"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ur"] },
+        "passportReady": { "type": "boolean" },
+        "identityStatus": { "type": "string", "enum": ["NOT_SUBMITTED", "MANUAL_REVIEW_PENDING", "VERIFIED_DEMO", "REJECTED"] },
+        "cnicMasked": { "type": "string" },
+        "cnicFrontUriHint": { "type": "string" },
+        "cnicBackUriHint": { "type": "string" },
+        "environmentMode": { "type": "string", "enum": ["DEMO", "PRODUCTION"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerAccountUid", "fullName", "relationshipToOwner", "ageBand", "preferredLanguage", "passportReady", "identityStatus", "environmentMode", "createdAt", "updatedAt"]
+    },
+    "ProfessionalProfile": {
+      "title": "ProfessionalProfile",
+      "description": "Private professional onboarding profile keeping residential address confidential to owner.",
+      "type": "object",
+      "properties": {
+        "ownerAccountUid": { "type": "string" },
+        "legalName": { "type": "string" },
+        "selectedRoles": { "type": "array" },
+        "registrationScopeNote": { "type": "string" },
+        "realFacePhotoAttached": { "type": "boolean" },
+        "facePhotoUriHint": { "type": "string" },
+        "serviceZones": { "type": "array" },
+        "languages": { "type": "array" },
+        "yearsExperience": { "type": "integer" },
+        "profileSummary": { "type": "string" },
+        "privateAddressConfidential": { "type": "string" },
+        "phoneMasked": { "type": "string" },
+        "email": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["INCOMPLETE", "SUBMITTED", "UNDER_REVIEW", "VERIFIED", "CONDITIONAL", "REJECTED", "EXPIRED", "SUSPENDED"] },
+        "environmentMode": { "type": "string", "enum": ["DEMO", "PRODUCTION"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerAccountUid", "legalName", "selectedRoles", "registrationScopeNote", "realFacePhotoAttached", "serviceZones", "languages", "yearsExperience", "profileSummary", "verificationStatus", "environmentMode", "createdAt", "updatedAt"]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Append-only immutable audit event for identity, consent, and governance actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "portalMode": { "type": "string", "enum": ["PATIENT", "PROFESSIONAL"] },
+        "action": { "type": "string" },
+        "screenId": { "type": "string" },
+        "targetEntity": { "type": "string" },
+        "outcome": { "type": "string", "enum": ["SUCCESS", "DENIED", "VALIDATION_ERROR"] },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "portalMode", "action", "screenId", "targetEntity", "outcome", "demoRecord", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/app_config/bootstrap": {
+      "schema": { "$ref": "#/entities/BootstrapConfig" },
+      "description": "Idempotent singleton bootstrap configuration document."
+    },
+    "/service_zones/{zoneId}": {
+      "schema": { "$ref": "#/entities/ServiceZone" },
+      "description": "Approved jurisdiction coverage zones seeded during idempotent bootstrap."
+    },
+    "/accounts/{uid}": {
+      "schema": { "$ref": "#/entities/Account" },
+      "description": "Authenticated user account and portal separation state."
+    },
+    "/accounts/{uid}/consents/{consentId}": {
+      "schema": { "$ref": "#/entities/ConsentRecord" },
+      "description": "Append-only unbundled granular user consents per account."
+    },
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/PatientProfile" },
+      "description": "Distinct patient profiles and identity verification states."
+    },
+    "/professionals/{proId}": {
+      "schema": { "$ref": "#/entities/ProfessionalProfile" },
+      "description": "Private professional onboarding profile (proId matches ownerAccountUid)."
+    },
+    "/audit_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditEvent" },
+      "description": "Append-only governance audit log."
+    }
+  }
+}

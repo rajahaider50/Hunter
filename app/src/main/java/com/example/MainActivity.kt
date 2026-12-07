@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.i18n.AppLanguage
 import com.example.ui.HomigoApp
 import com.example.ui.MainViewModel
+import com.example.ui.auth.Phase2AuthViewModel
 import com.example.ui.theme.HomigoCareTheme
 
 class MainActivity : ComponentActivity() {
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
             val mainViewModel: MainViewModel = viewModel()
+            val authViewModel: Phase2AuthViewModel = viewModel()
             val language by mainViewModel.languageFlow.collectAsStateWithLifecycle()
 
             HomigoCareTheme(
@@ -30,6 +32,7 @@ class MainActivity : ComponentActivity() {
                 HomigoApp(
                     widthSizeClass = windowSizeClass.widthSizeClass,
                     viewModel = mainViewModel,
+                    authViewModel = authViewModel,
                 )
             }
         }

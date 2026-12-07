@@ -29,6 +29,9 @@ debug.keystore.base64
 # Firebase Config (Never commit sensitive project configs)
 google-services.json
 firebase-applet-config.json
+firebase_applet_config.xml
+*-debug.log
+node_modules/
 
 # Build Artifacts (Distribute via GitHub Releases, not Git commits)
 *.apk

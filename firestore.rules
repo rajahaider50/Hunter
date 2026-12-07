@@ -1,0 +1,297 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unmatched collections and operations by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidBootstrapConfig(data) {
+      return data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 100 &&
+             data.environmentMode in ['DEMO', 'PRODUCTION'] &&
+             data.initializedByUid is string && data.initializedByUid.size() >= 1 && data.initializedByUid.size() <= 128 &&
+             isValidTimestamp(data.initializedAt) &&
+             data.supportedLanguages is list && data.supportedLanguages.size() >= 1 && data.supportedLanguages.size() <= 5 &&
+             data.supportedLanguages[0] is string &&
+             data.demoBannerNotice is string && data.demoBannerNotice.size() >= 1 && data.demoBannerNotice.size() <= 300;
+    }
+
+    function isValidServiceZone(data) {
+      return data.code is string && data.code.size() >= 1 && data.code.size() <= 32 &&
+             data.cityName is string && data.cityName.size() >= 1 && data.cityName.size() <= 64 &&
+             data.provinceOrTerritory is string && data.provinceOrTerritory.size() >= 1 && data.provinceOrTerritory.size() <= 64 &&
+             data.regulatorName is string && data.regulatorName.size() >= 1 && data.regulatorName.size() <= 64 &&
+             data.activeStatus in ['ACTIVE', 'INACTIVE', 'PILOT_DEMO'] &&
+             data.environmentMode in ['DEMO', 'PRODUCTION'] &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAccount(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.portalMode in ['PATIENT', 'PROFESSIONAL'] &&
+             data.activePortal in ['PATIENT', 'PROFESSIONAL'] &&
+             data.registeredPortals is list && data.registeredPortals.size() >= 1 && data.registeredPortals.size() <= 2 &&
+             data.registeredPortals[0] in ['PATIENT', 'PROFESSIONAL'] &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.phoneChannel in ['SMS', 'WHATSAPP', 'NONE'] &&
+             data.phoneVerificationMode in ['DEMO_SIMULATED', 'UNVERIFIED', 'VERIFIED'] &&
+             data.identityStatus in ['NOT_SUBMITTED', 'MANUAL_REVIEW_PENDING', 'VERIFIED_DEMO', 'REJECTED'] &&
+             data.languageCode in ['en', 'ur'] &&
+             data.environmentMode in ['DEMO', 'PRODUCTION'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt) &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+             (!('phoneE164Masked' in data) || data.phoneE164Masked == null || (data.phoneE164Masked is string && data.phoneE164Masked.size() <= 32)) &&
+             (!('cnicMasked' in data) || data.cnicMasked == null || (data.cnicMasked is string && data.cnicMasked.size() <= 32)) &&
+             (!('selectedAgeBand' in data) || data.selectedAgeBand == null || (data.selectedAgeBand in ['ADULT', 'MINOR_WITH_GUARDIAN']));
+    }
+
+    function isValidConsentRecord(data, uid) {
+      return data.accountUid == uid &&
+             data.category in [
+               'TERMS_OF_SERVICE', 'HEALTH_RECORD_PROCESSING', 'CARE_DELIVERY',
+               'IDENTITY_VERIFICATION', 'LOCATION_BOOKING', 'FAMILY_ACCESS',
+               'NOTIFICATIONS', 'MARKETING'
+             ] &&
+             data.granted is bool &&
+             data.consentVersion is string && data.consentVersion.size() >= 1 && data.consentVersion.size() <= 32 &&
+             data.languageCode in ['en', 'ur'] &&
+             isValidTimestamp(data.recordedAt);
+    }
+
+    function isValidPatientProfile(data) {
+      return data.ownerAccountUid is string && data.ownerAccountUid.size() >= 1 && data.ownerAccountUid.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.relationshipToOwner in ['SELF', 'CHILD', 'PARENT', 'SPOUSE', 'DEPENDENT'] &&
+             data.ageBand in ['PEDIATRIC', 'ADULT', 'ELDERLY'] &&
+             data.preferredLanguage in ['en', 'ur'] &&
+             data.passportReady is bool &&
+             data.identityStatus in ['NOT_SUBMITTED', 'MANUAL_REVIEW_PENDING', 'VERIFIED_DEMO', 'REJECTED'] &&
+             data.environmentMode in ['DEMO', 'PRODUCTION'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt) &&
+             (!('cnicMasked' in data) || data.cnicMasked == null || (data.cnicMasked is string && data.cnicMasked.size() <= 32)) &&
+             (!('cnicFrontUriHint' in data) || data.cnicFrontUriHint == null || (data.cnicFrontUriHint is string && data.cnicFrontUriHint.size() <= 200)) &&
+             (!('cnicBackUriHint' in data) || data.cnicBackUriHint == null || (data.cnicBackUriHint is string && data.cnicBackUriHint.size() <= 200));
+    }
+
+    function isValidProfessionalProfile(data) {
+      return data.ownerAccountUid is string && data.ownerAccountUid.size() >= 1 && data.ownerAccountUid.size() <= 128 &&
+             data.legalName is string && data.legalName.size() >= 1 && data.legalName.size() <= 120 &&
+             data.selectedRoles is list && data.selectedRoles.size() <= 16 &&
+             (data.selectedRoles.size() == 0 || data.selectedRoles[0] is string) &&
+             data.registrationScopeNote is string && data.registrationScopeNote.size() >= 1 && data.registrationScopeNote.size() <= 250 &&
+             data.realFacePhotoAttached is bool &&
+             data.serviceZones is list && data.serviceZones.size() <= 10 &&
+             (data.serviceZones.size() == 0 || data.serviceZones[0] is string) &&
+             data.languages is list && data.languages.size() >= 1 && data.languages.size() <= 5 &&
+             data.languages[0] is string &&
+             data.yearsExperience is int && data.yearsExperience >= 0 && data.yearsExperience <= 70 &&
+             data.profileSummary is string && data.profileSummary.size() <= 600 &&
+             data.verificationStatus in ['INCOMPLETE', 'SUBMITTED', 'UNDER_REVIEW', 'VERIFIED', 'CONDITIONAL', 'REJECTED', 'EXPIRED', 'SUSPENDED'] &&
+             data.environmentMode in ['DEMO', 'PRODUCTION'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt) &&
+             (!('facePhotoUriHint' in data) || data.facePhotoUriHint == null || (data.facePhotoUriHint is string && data.facePhotoUriHint.size() <= 200)) &&
+             (!('privateAddressConfidential' in data) || data.privateAddressConfidential == null || (data.privateAddressConfidential is string && data.privateAddressConfidential.size() <= 300)) &&
+             (!('phoneMasked' in data) || data.phoneMasked == null || (data.phoneMasked is string && data.phoneMasked.size() <= 32)) &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160));
+    }
+
+    function isValidAuditEvent(data) {
+      return data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             data.portalMode in ['PATIENT', 'PROFESSIONAL'] &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.screenId is string && data.screenId.size() >= 1 && data.screenId.size() <= 24 &&
+             data.targetEntity is string && data.targetEntity.size() >= 1 && data.targetEntity.size() <= 120 &&
+             data.outcome in ['SUCCESS', 'DENIED', 'VALIDATION_ERROR'] &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // Singleton governance bootstrap document (idempotent create-once; immutable afterwards)
+    match /app_config/{docId} {
+      allow get: if isSignedIn() && docId == 'bootstrap';
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       docId == 'bootstrap' &&
+                       incoming().initializedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['schemaVersion', 'environmentMode', 'initializedByUid', 'initializedAt', 'supportedLanguages', 'demoBannerNotice']) &&
+                       incoming().keys().hasOnly(['schemaVersion', 'environmentMode', 'initializedByUid', 'initializedAt', 'supportedLanguages', 'demoBannerNotice']) &&
+                       isValidBootstrapConfig(incoming());
+      allow update, delete: if false;
+    }
+
+    // Jurisdictional service zones (seeded idempotently once per zoneId; no client edits/deletes)
+    match /service_zones/{zoneId} {
+      allow get: if isSignedIn() && isValidId(zoneId);
+      allow list: if isSignedIn() && existing().environmentMode in ['DEMO', 'PRODUCTION'];
+      allow create: if isSignedIn() &&
+                       isValidId(zoneId) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['code', 'cityName', 'provinceOrTerritory', 'regulatorName', 'activeStatus', 'environmentMode', 'createdByUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['code', 'cityName', 'provinceOrTerritory', 'regulatorName', 'activeStatus', 'environmentMode', 'createdByUid', 'createdAt']) &&
+                       isValidServiceZone(incoming());
+      allow update, delete: if false;
+    }
+
+    // Authenticated accounts: strict owner isolation + portal tracking
+    match /accounts/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list: if false;
+      allow create: if isOwner(uid) &&
+                       isValidId(uid) &&
+                       incoming().uid == uid &&
+                       incoming().keys().hasAll([
+                         'uid', 'portalMode', 'activePortal', 'registeredPortals', 'displayName',
+                         'phoneChannel', 'phoneVerificationMode', 'identityStatus', 'languageCode',
+                         'environmentMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'uid', 'portalMode', 'activePortal', 'registeredPortals', 'displayName',
+                         'email', 'phoneE164Masked', 'phoneChannel', 'phoneVerificationMode',
+                         'identityStatus', 'cnicMasked', 'selectedAgeBand', 'languageCode',
+                         'environmentMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAccount(incoming());
+      allow update: if isOwner(uid) &&
+                       isValidId(uid) &&
+                       isValidAccount(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().environmentMode == existing().environmentMode &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'portalMode', 'activePortal', 'registeredPortals', 'displayName',
+                         'email', 'phoneE164Masked', 'phoneChannel', 'phoneVerificationMode',
+                         'identityStatus', 'cnicMasked', 'selectedAgeBand', 'languageCode', 'updatedAt'
+                       ]);
+      allow delete: if false;
+
+      // Append-only granular consents per account
+      match /consents/{consentId} {
+        allow get: if isOwner(uid) && isValidId(consentId);
+        allow list: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+                         isValidId(consentId) &&
+                         incoming().keys().hasAll(['accountUid', 'category', 'granted', 'consentVersion', 'languageCode', 'recordedAt']) &&
+                         incoming().keys().hasOnly(['accountUid', 'category', 'granted', 'consentVersion', 'languageCode', 'recordedAt']) &&
+                         isValidConsentRecord(incoming(), uid);
+        allow update, delete: if false;
+      }
+    }
+
+    // Distinct patient profiles & identity status owned by account UID
+    match /patients/{patientId} {
+      allow get: if isSignedIn() && isValidId(patientId) && existing().ownerAccountUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerAccountUid == request.auth.uid;
+      allow create: if isSignedIn() &&
+                       isValidId(patientId) &&
+                       incoming().ownerAccountUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerAccountUid', 'fullName', 'relationshipToOwner', 'ageBand',
+                         'preferredLanguage', 'passportReady', 'identityStatus', 'environmentMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerAccountUid', 'fullName', 'relationshipToOwner', 'ageBand',
+                         'preferredLanguage', 'passportReady', 'identityStatus', 'cnicMasked',
+                         'cnicFrontUriHint', 'cnicBackUriHint', 'environmentMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPatientProfile(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(patientId) &&
+                       existing().ownerAccountUid == request.auth.uid &&
+                       isValidPatientProfile(incoming()) &&
+                       incoming().ownerAccountUid == existing().ownerAccountUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().environmentMode == existing().environmentMode &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'relationshipToOwner', 'ageBand', 'preferredLanguage',
+                         'passportReady', 'identityStatus', 'cnicMasked', 'cnicFrontUriHint',
+                         'cnicBackUriHint', 'updatedAt'
+                       ]);
+      allow delete: if false;
+    }
+
+    // Private professional identity & onboarding profile (private residential address strictly owner-only)
+    match /professionals/{proId} {
+      allow get: if isOwner(proId) && isValidId(proId);
+      allow list: if false;
+      allow create: if isOwner(proId) &&
+                       isValidId(proId) &&
+                       incoming().ownerAccountUid == proId &&
+                       incoming().keys().hasAll([
+                         'ownerAccountUid', 'legalName', 'selectedRoles', 'registrationScopeNote',
+                         'realFacePhotoAttached', 'serviceZones', 'languages', 'yearsExperience',
+                         'profileSummary', 'verificationStatus', 'environmentMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerAccountUid', 'legalName', 'selectedRoles', 'registrationScopeNote',
+                         'realFacePhotoAttached', 'facePhotoUriHint', 'serviceZones', 'languages',
+                         'yearsExperience', 'profileSummary', 'privateAddressConfidential',
+                         'phoneMasked', 'email', 'verificationStatus', 'environmentMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProfessionalProfile(incoming());
+      allow update: if isOwner(proId) &&
+                       isValidId(proId) &&
+                       existing().ownerAccountUid == request.auth.uid &&
+                       isValidProfessionalProfile(incoming()) &&
+                       incoming().ownerAccountUid == existing().ownerAccountUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().environmentMode == existing().environmentMode &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'legalName', 'selectedRoles', 'registrationScopeNote', 'realFacePhotoAttached',
+                         'facePhotoUriHint', 'serviceZones', 'languages', 'yearsExperience',
+                         'profileSummary', 'privateAddressConfidential', 'phoneMasked', 'email',
+                         'verificationStatus', 'updatedAt'
+                       ]);
+      allow delete: if false;
+    }
+
+    // Immutable append-only audit trail
+    match /audit_events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && existing().actorUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().actorUid == request.auth.uid;
+      allow create: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       incoming().actorUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'actorUid', 'portalMode', 'action', 'screenId',
+                         'targetEntity', 'outcome', 'demoRecord', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'actorUid', 'portalMode', 'action', 'screenId',
+                         'targetEntity', 'outcome', 'demoRecord', 'createdAt'
+                       ]) &&
+                       isValidAuditEvent(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

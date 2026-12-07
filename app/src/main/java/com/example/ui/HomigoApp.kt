@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Language
@@ -35,9 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -60,36 +60,74 @@ import com.example.core.i18n.HomigoDateTimeFormatter
 import com.example.core.state.ActiveScreenContext
 import com.example.core.state.HomigoUiState
 import com.example.core.state.PortalMode
+import com.example.data.remote.FirestoreAccountDto
+import com.example.data.remote.FirestorePatientProfileDto
+import com.example.data.remote.FirestoreProfessionalProfileDto
+import com.example.data.remote.FirestoreServiceZoneDto
+import com.example.data.remote.RemoteResource
 import com.example.navigation.DesignSystemAuditRoute
+import com.example.navigation.PatientAccountCreationRoute
 import com.example.navigation.PatientFoundationRoute
+import com.example.navigation.PatientIdentityVerificationRoute
+import com.example.navigation.PatientOtpVerificationRoute
+import com.example.navigation.PatientSplashLanguageRoute
+import com.example.navigation.PatientWelcomeOnboardingRoute
 import com.example.navigation.PortalGatewayRoute
+import com.example.navigation.ProIdentityProfileRoute
+import com.example.navigation.ProRegistrationRoute
+import com.example.navigation.ProRoleSelectionRoute
+import com.example.navigation.ProSplashLoginRoute
 import com.example.navigation.ProfessionalFoundationRoute
+import com.example.ui.auth.PatientAccountCreationScreen
+import com.example.ui.auth.PatientIdentityScreen
+import com.example.ui.auth.PatientOnboardingScreen
+import com.example.ui.auth.PatientOtpScreen
+import com.example.ui.auth.PatientSplashScreen
+import com.example.ui.auth.Phase2AuthDraftState
+import com.example.ui.auth.Phase2AuthViewModel
+import com.example.ui.auth.ProIdentityProfileScreen
+import com.example.ui.auth.ProRegistrationScreen
+import com.example.ui.auth.ProRoleSelectionScreen
+import com.example.ui.auth.ProSplashLoginScreen
 import com.example.ui.components.HomigoCard
-import com.example.ui.components.HomigoConfirmDialog
-import com.example.ui.components.HomigoConsentCheckbox
 import com.example.ui.components.HomigoEmergencyBanner
 import com.example.ui.components.HomigoPrimaryButton
 import com.example.ui.components.HomigoScreenScaffold
 import com.example.ui.components.HomigoSecondaryButton
 import com.example.ui.components.HomigoStatusBadge
-import com.example.ui.components.HomigoTextField
 import com.example.ui.components.HomigoWordmarkHeader
 import com.example.ui.components.StatusTone
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalHomigoColors
+import com.google.firebase.auth.FirebaseUser
 
 @Composable
 fun HomigoApp(
     widthSizeClass: WindowWidthSizeClass,
     viewModel: MainViewModel = viewModel(),
+    authViewModel: Phase2AuthViewModel = viewModel(),
 ) {
     val navController = rememberNavController()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val language by viewModel.languageFlow.collectAsStateWithLifecycle()
-    val screenContext by viewModel.screenContextFlow.collectAsStateWithLifecycle()
+    val baseContext by viewModel.screenContextFlow.collectAsStateWithLifecycle()
+
+    val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
+    val authDraft by authViewModel.draft.collectAsStateWithLifecycle()
+    val remoteAccountRes by authViewModel.remoteAccount.collectAsStateWithLifecycle()
+    val remotePatientsRes by authViewModel.remotePatients.collectAsStateWithLifecycle()
+    val remoteProRes by authViewModel.remoteProfessional.collectAsStateWithLifecycle()
+    val remoteZonesRes by authViewModel.remoteServiceZones.collectAsStateWithLifecycle()
+
+    val remoteAccount = (remoteAccountRes as? RemoteResource.Data)?.value
+    val screenContext = baseContext.copy(
+        activeProfileName = currentUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: remoteAccount?.displayName
+            ?: baseContext.activeProfileName,
+    )
+
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ""
-
     val useNavigationRail = widthSizeClass != WindowWidthSizeClass.Compact
 
     val onNavigateDestination: (Any) -> Unit = { route ->
@@ -100,9 +138,7 @@ fun HomigoApp(
 
     Row(modifier = Modifier.fillMaxSize()) {
         if (useNavigationRail) {
-            NavigationRail(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ) {
+            NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                 Spacer(modifier = Modifier.height(Dimens.Space16))
                 NavigationRailItem(
                     selected = currentRoute.contains("PortalGatewayRoute"),
@@ -112,20 +148,20 @@ fun HomigoApp(
                     modifier = Modifier.testTag("rail_portal"),
                 )
                 NavigationRailItem(
-                    selected = currentRoute.contains("PatientFoundationRoute"),
+                    selected = currentRoute.contains("Patient"),
                     onClick = {
                         viewModel.selectPortal(PortalMode.PATIENT)
-                        onNavigateDestination(PatientFoundationRoute)
+                        onNavigateDestination(PatientSplashLanguageRoute)
                     },
                     icon = { Icon(Icons.Rounded.FamilyRestroom, contentDescription = null) },
                     label = { Text(BilingualText("Patient", "مریض").resolve(language)) },
                     modifier = Modifier.testTag("rail_patient"),
                 )
                 NavigationRailItem(
-                    selected = currentRoute.contains("ProfessionalFoundationRoute"),
+                    selected = currentRoute.contains("Pro"),
                     onClick = {
                         viewModel.selectPortal(PortalMode.PROFESSIONAL)
-                        onNavigateDestination(ProfessionalFoundationRoute)
+                        onNavigateDestination(ProSplashLoginRoute)
                     },
                     icon = { Icon(Icons.Rounded.MedicalServices, contentDescription = null) },
                     label = { Text(BilingualText("Pro", "ماہر").resolve(language)) },
@@ -152,60 +188,175 @@ fun HomigoApp(
                         language = language,
                         screenContext = screenContext,
                         uiState = uiState,
+                        currentUser = currentUser,
+                        draft = authDraft,
                         onSelectLanguage = viewModel::setLanguage,
                         onEnterPatientPortal = {
                             viewModel.selectPortal(PortalMode.PATIENT)
-                            onNavigateDestination(PatientFoundationRoute)
+                            onNavigateDestination(PatientSplashLanguageRoute)
                         },
                         onEnterProfessionalPortal = {
                             viewModel.selectPortal(PortalMode.PROFESSIONAL)
-                            onNavigateDestination(ProfessionalFoundationRoute)
+                            onNavigateDestination(ProSplashLoginRoute)
+                        },
+                        onSignOut = {
+                            authViewModel.signOutSafely {
+                                navController.popBackStack(PortalGatewayRoute, inclusive = false)
+                            }
                         },
                         onOpenDesignAudit = { onNavigateDestination(DesignSystemAuditRoute) },
                         onResetState = viewModel::resetPreviewState,
+                    )
+                }
+
+                // --- Patient Auth & Identity Gate (PA-01..PA-05) ---
+                composable<PatientSplashLanguageRoute> {
+                    PatientSplashScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PATIENT),
+                        onSelectLanguage = viewModel::setLanguage,
+                        onBack = { navController.popBackStack() },
+                        onContinue = { onNavigateDestination(PatientWelcomeOnboardingRoute) },
+                    )
+                }
+
+                composable<PatientWelcomeOnboardingRoute> {
+                    PatientOnboardingScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PATIENT),
+                        onBack = { navController.popBackStack() },
+                        onCreateAccount = { onNavigateDestination(PatientAccountCreationRoute) },
+                        onLogin = { onNavigateDestination(PatientAccountCreationRoute) },
+                        onBrowseDemo = {
+                            authViewModel.setBrowseDemoMode(true, PortalMode.PATIENT)
+                            onNavigateDestination(PatientFoundationRoute)
+                        },
+                    )
+                }
+
+                composable<PatientAccountCreationRoute> {
+                    PatientAccountCreationScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PATIENT),
+                        currentUser = currentUser,
+                        draft = authDraft,
+                        viewModel = authViewModel,
+                        onBack = { navController.popBackStack() },
+                        onProceedToOtp = { onNavigateDestination(PatientOtpVerificationRoute) },
+                    )
+                }
+
+                composable<PatientOtpVerificationRoute> {
+                    PatientOtpScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PATIENT),
+                        draft = authDraft,
+                        viewModel = authViewModel,
+                        onBack = { navController.popBackStack() },
+                        onChangeNumber = { navController.popBackStack() },
+                        onVerified = { onNavigateDestination(PatientIdentityVerificationRoute) },
+                    )
+                }
+
+                composable<PatientIdentityVerificationRoute> {
+                    PatientIdentityScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PATIENT),
+                        draft = authDraft,
+                        viewModel = authViewModel,
+                        onBack = { navController.popBackStack() },
+                        onCompleted = { onNavigateDestination(PatientFoundationRoute) },
                     )
                 }
 
                 composable<PatientFoundationRoute> {
-                    FoundationWorkspaceScreen(
-                        title = BilingualText("Patient Foundation (Phase 1)", "مریض پورٹل فاؤنڈیشن").resolve(language),
-                        subtitle = BilingualText(
-                            "Phase 1 ready shell for PA-01..PA-36 screens, bilingual expansion, and Rescue 1122 safety.",
-                            "فیز 1 مریض سکرینز، دو لسانی سہولت اور ریسکیو 1122 حفاظتی نظام کے لیے تیار۔",
-                        ).resolve(language),
-                        illustrationResId = R.drawable.illus_consult_home,
-                        illustrationDesc = "Patient teleconsultation illustration",
-                        isPatientPortal = true,
+                    key(currentUser?.uid ?: "guest_demo") {
+                        PatientPhase2ReadinessScreen(
+                            language = language,
+                            screenContext = screenContext.copy(portalMode = PortalMode.PATIENT),
+                            currentUser = currentUser,
+                            draft = authDraft,
+                            remoteAccountRes = remoteAccountRes,
+                            remotePatientsRes = remotePatientsRes,
+                            remoteZonesRes = remoteZonesRes,
+                            onBack = { navController.popBackStack() },
+                            onGoToAuthGate = { onNavigateDestination(PatientAccountCreationRoute) },
+                            onSignOut = {
+                                authViewModel.signOutSafely {
+                                    navController.popBackStack(PortalGatewayRoute, inclusive = false)
+                                }
+                            },
+                            onRetryBootstrap = authViewModel::runIdempotentBootstrap,
+                        )
+                    }
+                }
+
+                // --- Professional Auth & Identity Gate (PR-01..PR-04) ---
+                composable<ProSplashLoginRoute> {
+                    ProSplashLoginScreen(
                         language = language,
-                        screenContext = screenContext,
-                        uiState = uiState,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PROFESSIONAL),
+                        currentUser = currentUser,
+                        registeredPortals = remoteAccount?.registeredPortals.orEmpty(),
+                        draft = authDraft,
+                        viewModel = authViewModel,
                         onBack = { navController.popBackStack() },
-                        onUpdatePhone = viewModel::updateSamplePhone,
-                        onUpdateConsent = viewModel::updateConsentAccepted,
-                        onOpenDesignAudit = { onNavigateDestination(DesignSystemAuditRoute) },
-                        onResetState = viewModel::resetPreviewState,
+                        onStartProRegistration = { onNavigateDestination(ProRegistrationRoute) },
+                        onEnterExistingProProfile = { onNavigateDestination(ProRoleSelectionRoute) },
+                    )
+                }
+
+                composable<ProRegistrationRoute> {
+                    ProRegistrationScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PROFESSIONAL),
+                        currentUser = currentUser,
+                        draft = authDraft,
+                        viewModel = authViewModel,
+                        onBack = { navController.popBackStack() },
+                        onProceedToRoles = { onNavigateDestination(ProRoleSelectionRoute) },
+                    )
+                }
+
+                composable<ProRoleSelectionRoute> {
+                    ProRoleSelectionScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PROFESSIONAL),
+                        draft = authDraft,
+                        viewModel = authViewModel,
+                        onBack = { navController.popBackStack() },
+                        onContinueToIdentity = { onNavigateDestination(ProIdentityProfileRoute) },
+                    )
+                }
+
+                composable<ProIdentityProfileRoute> {
+                    ProIdentityProfileScreen(
+                        language = language,
+                        screenContext = screenContext.copy(portalMode = PortalMode.PROFESSIONAL),
+                        draft = authDraft,
+                        viewModel = authViewModel,
+                        onBack = { navController.popBackStack() },
+                        onSaved = { onNavigateDestination(ProfessionalFoundationRoute) },
                     )
                 }
 
                 composable<ProfessionalFoundationRoute> {
-                    FoundationWorkspaceScreen(
-                        title = BilingualText("Professional Foundation (Phase 1)", "پروفیشنل پورٹل فاؤنڈیشن").resolve(language),
-                        subtitle = BilingualText(
-                            "Isolated provider workspace ready for PR-01..PR-32 credentialing, scope matrix, and clinical logs.",
-                            "پروفیشنل اسناد، دائرہ کار اور کلینیکل ریکارڈ کے لیے الگ محفوظ پورٹل۔",
-                        ).resolve(language),
-                        illustrationResId = R.drawable.illus_nurse_care,
-                        illustrationDesc = "Professional home nursing care illustration",
-                        isPatientPortal = false,
-                        language = language,
-                        screenContext = screenContext,
-                        uiState = uiState,
-                        onBack = { navController.popBackStack() },
-                        onUpdatePhone = viewModel::updateSamplePhone,
-                        onUpdateConsent = viewModel::updateConsentAccepted,
-                        onOpenDesignAudit = { onNavigateDestination(DesignSystemAuditRoute) },
-                        onResetState = viewModel::resetPreviewState,
-                    )
+                    key(currentUser?.uid ?: "guest_pro") {
+                        ProPhase2ReadinessScreen(
+                            language = language,
+                            screenContext = screenContext.copy(portalMode = PortalMode.PROFESSIONAL),
+                            currentUser = currentUser,
+                            draft = authDraft,
+                            remoteProRes = remoteProRes,
+                            onBack = { navController.popBackStack() },
+                            onEditProfile = { onNavigateDestination(ProIdentityProfileRoute) },
+                            onSignOut = {
+                                authViewModel.signOutSafely {
+                                    navController.popBackStack(PortalGatewayRoute, inclusive = false)
+                                }
+                            },
+                        )
+                    }
                 }
 
                 composable<DesignSystemAuditRoute> {
@@ -221,9 +372,7 @@ fun HomigoApp(
             }
 
             if (!useNavigationRail) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     NavigationBarItem(
                         selected = currentRoute.contains("PortalGatewayRoute"),
                         onClick = { onNavigateDestination(PortalGatewayRoute) },
@@ -232,20 +381,20 @@ fun HomigoApp(
                         modifier = Modifier.testTag("nav_portal"),
                     )
                     NavigationBarItem(
-                        selected = currentRoute.contains("PatientFoundationRoute"),
+                        selected = currentRoute.contains("Patient"),
                         onClick = {
                             viewModel.selectPortal(PortalMode.PATIENT)
-                            onNavigateDestination(PatientFoundationRoute)
+                            onNavigateDestination(PatientSplashLanguageRoute)
                         },
                         icon = { Icon(Icons.Rounded.FamilyRestroom, contentDescription = null) },
                         label = { Text(BilingualText("Patient", "مریض").resolve(language)) },
                         modifier = Modifier.testTag("nav_patient"),
                     )
                     NavigationBarItem(
-                        selected = currentRoute.contains("ProfessionalFoundationRoute"),
+                        selected = currentRoute.contains("Pro"),
                         onClick = {
                             viewModel.selectPortal(PortalMode.PROFESSIONAL)
-                            onNavigateDestination(ProfessionalFoundationRoute)
+                            onNavigateDestination(ProSplashLoginRoute)
                         },
                         icon = { Icon(Icons.Rounded.MedicalServices, contentDescription = null) },
                         label = { Text(BilingualText("Pro", "ماہر").resolve(language)) },
@@ -269,9 +418,12 @@ private fun PortalGatewayScreen(
     language: AppLanguage,
     screenContext: ActiveScreenContext,
     uiState: HomigoUiState<FoundationShellData>,
+    currentUser: FirebaseUser?,
+    draft: Phase2AuthDraftState,
     onSelectLanguage: (AppLanguage) -> Unit,
     onEnterPatientPortal: () -> Unit,
     onEnterProfessionalPortal: () -> Unit,
+    onSignOut: () -> Unit,
     onOpenDesignAudit: () -> Unit,
     onResetState: () -> Unit,
 ) {
@@ -293,16 +445,8 @@ private fun PortalGatewayScreen(
                     val next = if (language == AppLanguage.ENGLISH) AppLanguage.URDU else AppLanguage.ENGLISH
                     onSelectLanguage(next)
                 },
-                label = {
-                    Text(if (language == AppLanguage.ENGLISH) "اردو" else "EN")
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Language,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
+                label = { Text(if (language == AppLanguage.ENGLISH) "اردو" else "EN") },
+                leadingIcon = { Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = colors.softAquaTint,
                     selectedLabelColor = colors.deepTeal,
@@ -342,7 +486,7 @@ private fun PortalGatewayScreen(
                     )
                     HomigoWordmarkHeader(showTagline = true)
                     HomigoStatusBadge(
-                        label = BilingualText("Phase 1 Foundation Active", "فیز 1 فاؤنڈیشن فعال").resolve(language),
+                        label = BilingualText("Phase 2 Auth & Firebase Active", "فیز 2 فائر بیس تصدیق فعال").resolve(language),
                         tone = StatusTone.VERIFIED,
                     )
                 }
@@ -351,20 +495,57 @@ private fun PortalGatewayScreen(
             HomigoEmergencyBanner(
                 language = language,
                 onCallRescue1122 = {
-                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:1122"))
-                    context.startActivity(intent)
+                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:1122")))
                 },
             )
+
+            // Firebase Auth & Idempotent Bootstrap Status Card
+            HomigoCard {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.Space8),
+                ) {
+                    Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = colors.primaryTeal)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = BilingualText("Cloud Identity & Session", "کلاؤڈ شناخت اور سیشن").resolve(language),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            text = if (currentUser != null) {
+                                val zones = draft.bootstrapStatus?.seededZonesCount ?: 0
+                                BilingualText(
+                                    "Authenticated: ${currentUser.email ?: currentUser.uid.take(10)} • Zones seeded: $zones",
+                                    "لاگ ان: ${currentUser.email ?: currentUser.uid.take(10)}",
+                                ).resolve(language)
+                            } else {
+                                BilingualText(
+                                    "Signed out. Select a portal below to sign in with Google or browse Fictional Demo.",
+                                    "لاگ آؤٹ۔ گوگل سائن ان یا ڈیمو دیکھنے کے لیے پورٹل منتخب کریں۔",
+                                ).resolve(language)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.mutedSlateTeal,
+                        )
+                    }
+                }
+                if (currentUser != null) {
+                    Spacer(modifier = Modifier.height(Dimens.Space8))
+                    HomigoSecondaryButton(
+                        text = BilingualText("Sign Out Safely", "محفوظ لاگ آؤٹ").resolve(language),
+                        icon = Icons.AutoMirrored.Rounded.Logout,
+                        onClick = onSignOut,
+                        testTag = "gateway_sign_out_btn",
+                    )
+                }
+            }
 
             Text(
                 text = BilingualText("Choose Your Workspace", "اپنا پورٹل منتخب کریں").resolve(language),
                 style = MaterialTheme.typography.titleLarge,
             )
 
-            HomigoCard(
-                onClick = onEnterPatientPortal,
-                testTag = "portal_patient_card",
-            ) {
+            HomigoCard(onClick = onEnterPatientPortal, testTag = "portal_patient_card") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
@@ -384,8 +565,8 @@ private fun PortalGatewayScreen(
                         Spacer(modifier = Modifier.height(Dimens.Space4))
                         Text(
                             text = BilingualText(
-                                "36 planned screens: home nursing, consultations, Health Passport & family care.",
-                                "36 اسکرینز: گھریلو نرسنگ، ڈاکٹر مشاورت، ہیلتھ پاسپورٹ اور خاندانی نگہداشت۔",
+                                "PA-01..PA-05: Bilingual onboarding, Google Sign-In, OTP & CNIC Identity Gate.",
+                                "PA-01..PA-05: دو لسانی آغاز، گوگل لاگ ان، او ٹی پی اور شناختی تصدیق۔",
                             ).resolve(language),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.mutedSlateTeal,
@@ -394,10 +575,7 @@ private fun PortalGatewayScreen(
                 }
             }
 
-            HomigoCard(
-                onClick = onEnterProfessionalPortal,
-                testTag = "portal_professional_card",
-            ) {
+            HomigoCard(onClick = onEnterProfessionalPortal, testTag = "portal_professional_card") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Dimens.Space12),
@@ -417,8 +595,8 @@ private fun PortalGatewayScreen(
                         Spacer(modifier = Modifier.height(Dimens.Space4))
                         Text(
                             text = BilingualText(
-                                "32 planned screens: isolated sign-in, credentials, scope matrix, MAR & visits.",
-                                "32 اسکرینز: الگ لاگ ان، اسناد، دائرہ کار، ادویات کا ریکارڈ اور وزٹس۔",
+                                "PR-01..PR-04: Isolated provider login, 18 roles, mandatory real-face photo & private address lock.",
+                                "PR-01..PR-04: الگ لاگ ان، 18 کردار، حقیقی تصویر اور ذاتی پتہ رازداری۔",
                             ).resolve(language),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.mutedSlateTeal,
@@ -429,149 +607,230 @@ private fun PortalGatewayScreen(
 
             HomigoCard {
                 Text(
-                    text = BilingualText("Local Persistence & Audit Status", "مقامی ڈیٹا بیس اور آڈٹ اسٹیٹس").resolve(language),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Spacer(modifier = Modifier.height(Dimens.Space4))
-                Text(
-                    text = BilingualText(
-                        "Room append-only audit events recorded: ${data.recentAuditCount}",
-                        "روم آڈٹ ایونٹس محفوظ: ${data.recentAuditCount}",
-                    ).resolve(language),
+                    text = BilingualText("Room Append-Only Audit Events: ${data.recentAuditCount}", "روم آڈٹ ایونٹس: ${data.recentAuditCount}").resolve(language),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.mutedSlateTeal,
                 )
             }
-
             Spacer(modifier = Modifier.height(Dimens.Space16))
         }
     }
 }
 
 @Composable
-private fun FoundationWorkspaceScreen(
-    title: String,
-    subtitle: String,
-    illustrationResId: Int,
-    illustrationDesc: String,
-    isPatientPortal: Boolean,
+private fun PatientPhase2ReadinessScreen(
     language: AppLanguage,
     screenContext: ActiveScreenContext,
-    uiState: HomigoUiState<FoundationShellData>,
+    currentUser: FirebaseUser?,
+    draft: Phase2AuthDraftState,
+    remoteAccountRes: RemoteResource<FirestoreAccountDto?>,
+    remotePatientsRes: RemoteResource<List<FirestorePatientProfileDto>>,
+    remoteZonesRes: RemoteResource<List<FirestoreServiceZoneDto>>,
     onBack: () -> Unit,
-    onUpdatePhone: (String) -> Unit,
-    onUpdateConsent: (Boolean) -> Unit,
-    onOpenDesignAudit: () -> Unit,
-    onResetState: () -> Unit,
+    onGoToAuthGate: () -> Unit,
+    onSignOut: () -> Unit,
+    onRetryBootstrap: () -> Unit,
 ) {
     val colors = LocalHomigoColors.current
-    var showConfirmDialog by remember { mutableStateOf(false) }
-
-    if (showConfirmDialog) {
-        HomigoConfirmDialog(
-            title = BilingualText("Confirm Phase 1 Governance Check", "گورننس تصدیق").resolve(language),
-            message = BilingualText(
-                "Phase 2 (Auth & Credentials) is scheduled next per roadmap. No clinical booking is active yet.",
-                "فیز 2 (لاگ ان اور اسناد) روڈ میپ کے مطابق اگلا مرحلہ ہے۔ ابھی کوئی بکنگ فعال نہیں ہے۔",
-            ).resolve(language),
-            confirmLabel = BilingualText("Understood", "سمجھ گیا").resolve(language),
-            cancelLabel = BilingualText("Close", "بند کریں").resolve(language),
-            onConfirm = { showConfirmDialog = false },
-            onDismiss = { showConfirmDialog = false },
+    val uiState: HomigoUiState<Unit> = when {
+        currentUser == null && draft.browseDemoMode -> HomigoUiState.Success(Unit)
+        currentUser == null -> HomigoUiState.ExpiredUnauthorised(
+            reason = BilingualText(
+                "Sign in with Google or choose Browse Demo from Onboarding (PA-02) to view patient records.",
+                "مریض ریکارڈ دیکھنے کے لیے گوگل سائن ان کریں یا ڈیمو موڈ منتخب کریں۔",
+            ),
+            safeNextActionLabel = BilingualText("Open Patient Sign-In", "مریض لاگ ان کھولیں"),
         )
+        remoteAccountRes is RemoteResource.Error -> HomigoUiState.OfflineRetry(
+            cachedOrDraftData = Unit,
+            message = remoteAccountRes.message,
+        )
+        else -> HomigoUiState.Success(Unit)
     }
 
+    val account = (remoteAccountRes as? RemoteResource.Data)?.value
+    val patients = (remotePatientsRes as? RemoteResource.Data)?.value.orEmpty()
+    val zones = (remoteZonesRes as? RemoteResource.Data)?.value.orEmpty()
+
     HomigoScreenScaffold(
-        title = title,
+        title = BilingualText("Patient Identity Summary", "مریض شناخت کا خلاصہ").resolve(language),
         screenContext = screenContext,
         language = language,
         uiState = uiState,
         onNavigateBack = onBack,
-        onRetry = onResetState,
-        onGrantPermission = onResetState,
-        onReauthenticate = onResetState,
+        onRetry = onRetryBootstrap,
+        onReauthenticate = onGoToAuthGate,
         bottomAction = {
-            HomigoPrimaryButton(
-                text = BilingualText("Verify Phase 1 Readiness", "فیز 1 کی تیاری چیک کریں").resolve(language),
-                onClick = { showConfirmDialog = true },
-                testTag = "workspace_verify_button",
-            )
+            if (currentUser != null) {
+                HomigoSecondaryButton(
+                    text = BilingualText("Sign Out Safely", "محفوظ لاگ آؤٹ").resolve(language),
+                    icon = Icons.AutoMirrored.Rounded.Logout,
+                    onClick = onSignOut,
+                    testTag = "patient_summary_signout_btn",
+                )
+            } else {
+                HomigoPrimaryButton(
+                    text = BilingualText("Create Real Demo Account (PA-03)", "اکاؤنٹ بنائیں (PA-03)").resolve(language),
+                    onClick = onGoToAuthGate,
+                    testTag = "patient_summary_create_account_btn",
+                )
+            }
         },
-    ) { data, fieldErrors, _ ->
+    ) { _, _, _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Dimens.Space16),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
         ) {
             Spacer(modifier = Modifier.height(Dimens.Space8))
-            HomigoCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Dimens.Space8),
-                ) {
-                    Image(
-                        painter = painterResource(id = illustrationResId),
-                        contentDescription = illustrationDesc,
-                        modifier = Modifier
-                            .height(140.dp)
-                            .fillMaxWidth(),
-                        contentScale = ContentScale.Fit,
-                    )
+            if (currentUser == null && draft.browseDemoMode) {
+                HomigoCard(containerColor = colors.warningBg) {
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.mutedSlateTeal,
+                        text = BilingualText(
+                            "READ-ONLY FICTIONAL DEMO PREVIEW — Zero real personal or Firestore records loaded.",
+                            "صرف فرضی ڈیمو پیش نظارہ — کوئی حقیقی یا کلاؤڈ ریکارڈ لوڈ نہیں کیا گیا۔",
+                        ).resolve(language),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
 
-            HomigoTextField(
-                value = data.samplePhoneInput,
-                onValueChange = onUpdatePhone,
-                label = BilingualText("Pakistani Mobile (+92 3XX)", "پاکستانی موبائل نمبر").resolve(language),
-                placeholder = "+92 300 1234567",
-                errorMessage = fieldErrors["phone"]?.resolve(language),
-                helperText = BilingualText(
-                    "Draft-safe input token validated in Phase 2.",
-                    "فیز 2 میں تصدیق کے لیے محفوظ ان پٹ فیلڈ۔",
-                ).resolve(language),
-                testTag = "foundation_phone_input",
-            )
+            HomigoCard {
+                Text(
+                    text = BilingualText("Identity Gate Status", "شناختی تصدیق اسٹیٹس").resolve(language),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(Dimens.Space8))
+                Text(
+                    text = if (currentUser != null) {
+                        "Account: ${account?.displayName ?: currentUser.displayName ?: "Authenticated"}\n" +
+                            "CNIC: ${account?.cnicMasked ?: "Not Submitted"}\n" +
+                            "Review State: ${account?.identityStatus ?: "NOT_SUBMITTED"}\n" +
+                            "Phone Mode: ${account?.phoneVerificationMode ?: "UNVERIFIED"}\n" +
+                            "Linked Patient Profiles: ${patients.size}"
+                    } else {
+                        "Demo Patient: Ayesha Khan (FICTIONAL)\nCNIC: *****-****123-7 (DEMO)\nStatus: Fictional Browse Mode"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedSlateTeal,
+                )
+            }
 
-            HomigoConsentCheckbox(
-                checked = data.consentAccepted,
-                onCheckedChange = onUpdateConsent,
-                title = BilingualText("Unbundled Care Terms Consent", "علاج کی شرائط کی الگ رضامندی").resolve(language),
-                description = BilingualText(
-                    "Never pre-ticked. Separate from marketing, location, and family access.",
-                    "کبھی پہلے سے منتخب نہیں۔ مارکیٹنگ، لوکیشن اور خاندانی رسائی سے الگ۔",
-                ).resolve(language),
-                isRequired = true,
-                testTag = "foundation_consent_checkbox",
-            )
-
-            if (isPatientPortal) {
-                HomigoCard {
+            HomigoCard {
+                Text(
+                    text = BilingualText("Service Zones (Firestore Seeded)", "سروس زونز (فائر اسٹور)").resolve(language),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(modifier = Modifier.height(Dimens.Space4))
+                if (zones.isEmpty()) {
                     Text(
-                        text = BilingualText("Plain-Language Clinical Expansion", "سادہ زبان میں طبی اصطلاحات").resolve(language),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Spacer(modifier = Modifier.height(Dimens.Space4))
-                    Text(
-                        text = "IV -> ${ClinicalTermExpander.expandForPatient("IV", language)}\nBP -> ${ClinicalTermExpander.expandForPatient("BP", language)}",
+                        text = BilingualText("Sample zones: Islamabad (IHRA), Lahore (PHC) — Phase 3 activates booking discovery.", "نمونہ زونز: اسلام آباد، لاہور — فیز 3 میں بکنگ فعال ہوگی۔").resolve(language),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.mutedSlateTeal,
                     )
+                } else {
+                    zones.forEach { z ->
+                        Text("• ${z.cityName} (${z.regulatorName}) • ${z.activeStatus}", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
 
-            HomigoSecondaryButton(
-                text = BilingualText("Open 8-State & Token Harness", "8 حالتوں کا ٹیسٹ دیکھیں").resolve(language),
-                onClick = onOpenDesignAudit,
-                testTag = "workspace_open_audit",
-            )
+            HomigoCard {
+                Text(
+                    text = "IV -> ${ClinicalTermExpander.expandForPatient("IV", language)}\nBP -> ${ClinicalTermExpander.expandForPatient("BP", language)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedSlateTeal,
+                )
+            }
+            Spacer(modifier = Modifier.height(Dimens.Space16))
+        }
+    }
+}
+
+@Composable
+private fun ProPhase2ReadinessScreen(
+    language: AppLanguage,
+    screenContext: ActiveScreenContext,
+    currentUser: FirebaseUser?,
+    draft: Phase2AuthDraftState,
+    remoteProRes: RemoteResource<FirestoreProfessionalProfileDto?>,
+    onBack: () -> Unit,
+    onEditProfile: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    val colors = LocalHomigoColors.current
+    val pro = (remoteProRes as? RemoteResource.Data)?.value
+
+    val uiState: HomigoUiState<Unit> = when {
+        currentUser == null -> HomigoUiState.ExpiredUnauthorised(
+            reason = BilingualText(
+                "Professional Workspace requires an authenticated Google session.",
+                "پروفیشنل پورٹل کے لیے گوگل سائن ان ضروری ہے۔",
+            ),
+            safeNextActionLabel = BilingualText("Back to Pro Login", "پروفیشنل لاگ ان پر جائیں"),
+        )
+        remoteProRes is RemoteResource.Error -> HomigoUiState.OfflineRetry(
+            cachedOrDraftData = Unit,
+            message = remoteProRes.message,
+        )
+        else -> HomigoUiState.Success(Unit)
+    }
+
+    HomigoScreenScaffold(
+        title = BilingualText("Professional Onboarding Summary", "پروفیشنل آن بورڈنگ خلاصہ").resolve(language),
+        screenContext = screenContext,
+        language = language,
+        uiState = uiState,
+        onNavigateBack = onBack,
+        onReauthenticate = onBack,
+        onRetry = onEditProfile,
+        bottomAction = {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.Space8)) {
+                HomigoPrimaryButton(
+                    text = BilingualText("Edit Professional Identity (PR-04)", "پروفیشنل شناخت میں ترمیم کریں").resolve(language),
+                    onClick = onEditProfile,
+                    testTag = "pro_summary_edit_btn",
+                )
+                HomigoSecondaryButton(
+                    text = BilingualText("Sign Out Safely", "محفوظ لاگ آؤٹ").resolve(language),
+                    icon = Icons.AutoMirrored.Rounded.Logout,
+                    onClick = onSignOut,
+                    testTag = "pro_summary_signout_btn",
+                )
+            }
+        },
+    ) { _, _, _ ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Dimens.Space12),
+        ) {
+            Spacer(modifier = Modifier.height(Dimens.Space8))
+            if (draft.authSuccessMessage != null) {
+                HomigoCard(containerColor = colors.verifiedBg) {
+                    Text(draft.authSuccessMessage.resolve(language), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            HomigoCard {
+                Text(
+                    text = BilingualText("Saved Professional Profile (Firestore)", "محفوظ پروفیشنل پروفائل").resolve(language),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(Dimens.Space8))
+                Text(
+                    text = "Legal Name: ${pro?.legalName ?: draft.proLegalName}\n" +
+                        "Roles: ${pro?.selectedRoles?.joinToString().orEmpty().ifBlank { draft.proSelectedRoles.joinToString { it.displayName } }}\n" +
+                        "Real Face Photo Attached: ${pro?.realFacePhotoAttached ?: (draft.proFacePhotoUriHint != null)}\n" +
+                        "Verification Status: ${pro?.verificationStatus ?: "INCOMPLETE"}\n" +
+                        "Private Address Lock: Strictly owner-only (never visible to patients)\n" +
+                        "Phase 5 Next: Upload PNMC/PM&DC/HCE documents & competency review.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.mutedSlateTeal,
+                )
+            }
             Spacer(modifier = Modifier.height(Dimens.Space16))
         }
     }

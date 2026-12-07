@@ -1,9 +1,9 @@
 # HOMIGO CARE — MASTER PROJECT STATE
 
 **Last Updated:** 2026-12-07
-**Current Phase:** Phase 1 — Foundation (`COMPLETE / VERIFIED`) — **Paused Before Phase 2** pending Private GitHub Repository setup
-**Current Task:** Generated fresh verified Phase 1 APK (`/homigo-care-v1.0-phase1-debug.apk`), hardened `/.gitignore`, and verified agent-side GitHub capability (no CLI/API token in container; manual Private Repo setup required via AI Studio UI / GitHub).
-**Implementation Status:** Phase 1 complete (`compile_applet`, `gradle :app:testDebugUnitTest`, and `gradle :app:assembleDebug` passed). Holding Phase 2 start until GitHub private repository is confirmed.
+**Current Phase:** Phase 2 — Firebase Provisioning, Auth & Identity Gate (`IMPLEMENTED / TESTED`)
+**Current Task:** Provisioned Firebase Firestore Enterprise (`gen-lang-client-0657163609`), verified & deployed zero-trust `firestore.rules` (`5/5` emulator tests), implemented `PA-01..PA-05` & `PR-01..PR-04` + `CredentialManager` Google Sign-In, verified unit/Robolectric tests, and saved `/homigo-care-v1.0-phase2-debug.apk` (27 MB) in project root.
+**Implementation Status:** Phase 2 complete (`gradle :app:compileDebugKotlin :app:testDebugUnitTest` & `gradle :app:assembleDebug` passed). Ready for Phase 3.
 
 ---
 
@@ -44,10 +44,10 @@
 ## 3. Current Workspace Snapshot
 
 - **Android Gradle Plugin:** `9.1.1`, **Kotlin:** `2.4.21`, **Compose BOM:** `2024.09.00`
-- **Package / Namespace:** `com.example` (`applicationId` currently `com.example` — scheduled to be updated to unique `com.aistudio.homigocare.<random>` in Phase 1).
-- **App Name Sync:** `metadata.json` (`"Homigo Care"`) and `app/src/main/res/values/strings.xml` (`"Homigo Care"`) initialized on Turn 1.
-- **Backend / Cloud State:** Firebase dependencies (`firebase-bom`, `firebase-ai`, `firebase-appcheck`) present in `app/build.gradle.kts`; `firebase-firestore`, `firebase-auth`, `androidx.credentials`, `googleid`, `navigation-compose`, `coil-compose`, `datastore-preferences`, `play-services-location`, `accompanist-permissions` are currently commented out in `app/build.gradle.kts`. No `google-services.json` provisioned yet.
-- **External Integrations:** None provisioned yet (OTP/WhatsApp gateway, real payment gateway, NADRA/CNIC verification, PNMC/PM&DC lookup, malware scanner, GPS/Maps SDK keys, Urdu font bundle).
+- **Package / Namespace:** `com.example` (`applicationId`: `com.aistudio.homigocare.kmpqzv`)
+- **App Name Sync:** `metadata.json` (`"Homigo Care"`) and `app/src/main/res/values/strings.xml` (`"Homigo Care"`) synced.
+- **Backend / Cloud State:** Firebase Project `gen-lang-client-0657163609` + Enterprise Firestore DB `ai-studio-android-homigoca-77c1f44a-35ee-4390-9f30-238ba44656d6` provisioned; `firebase-bom`, `firebase-firestore`, `firebase-auth`, `androidx.credentials`, `androidx.credentials.play.services`, `googleid`, `navigation-compose`, `coil-compose`, `datastore-preferences`, `room` active in `app/build.gradle.kts`; `firestore.rules` verified (`5/5` emulator tests) and deployed; dedicated `/firebase/` documentation folder maintained.
+- **External Integrations Pending:** Live SMS/WhatsApp OTP provider (`BUG-001` — currently `DEMO / SIMULATED`), NADRA CNIC KYC API (`BUG-002` — manual review queue), live regulator lookup APIs (`BUG-003`), Maps SDK key (`BUG-004`), server malware scanner (`BUG-005`), Payment gateway (`BUG-007`), and browser-UI GitHub Release attachment (`BUG-011`).
 
 ---
 

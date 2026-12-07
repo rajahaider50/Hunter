@@ -2,6 +2,7 @@
 
 **Total Screens:** 68 (`36` Patient App + `32` Professional App)
 **Global UI Contract:** Every screen MUST implement: Clear Title, Back Navigation, Active Patient/Account Context Indicator, Single Primary Action, Bilingual `en`/`ur` Localisation, Accessibility/TalkBack Labels, and 8 Required States (`Loading`, `Success`, `ValidationError`, `PermissionDenied`, `OfflineRetry`, `Empty`, `ExpiredUnauthorised`, `Accessibility`).
+**Implemented & Tested Through Phase 2:** `PA-01`..`PA-05`, `PR-01`..`PR-04` (`9/68` blueprint screens implemented + unit/Robolectric tested). Next up in Phase 3: `PR-05`..`PR-08`.
 
 ---
 
