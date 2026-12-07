@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">Homigo Care</string>
+    <string name="brand_tagline">Because Care Begins at Home</string>
+    <string name="demo_mode_badge">DEMO / FICTIONAL DATA</string>
+    <string name="demo_mode_notice">Simulated environment only. Does not trigger real clinical dispatch, prescriptions, or payments.</string>
+    <string name="portal_selector_title">Choose Your Workspace</string>
+    <string name="portal_selector_subtitle">Patient and Professional portals use strictly separated credentials and governance rules.</string>
+    <string name="portal_patient_title">Patient &amp; Family</string>
+    <string name="portal_patient_desc">Home nursing, doctor consultations, Health Passport, and family care coordination.</string>
+    <string name="portal_professional_title">Healthcare Professional &amp; Partner</string>
+    <string name="portal_professional_desc">Clinicians, nurses, labs, pharmacies, and equipment partners.</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="language_english">English</string>
+    <string name="language_urdu">اردو (Urdu)</string>
+    <string name="emergency_rescue_title">Medical Emergency? Call 1122</string>
+    <string name="emergency_rescue_subtitle">Homigo Care is not an ambulance dispatch service. For life-threatening symptoms, call Rescue 1122 immediately.</string>
+    <string name="state_loading_title">Loading securely</string>
+    <string name="state_loading_desc">Verifying permissions and fetching the latest records.</string>
+    <string name="state_empty_title">Nothing here yet</string>
+    <string name="state_empty_desc">No records match this view right now.</string>
+    <string name="state_offline_title">You appear to be offline</string>
+    <string name="state_offline_desc">Any safe draft data is preserved locally. Reconnect to sync and continue.</string>
+    <string name="state_permission_title">Permission required</string>
+    <string name="state_permission_desc">Grant the requested access or use the manual fallback option.</string>
+    <string name="state_unauthorised_title">Access restricted or expired</string>
+    <string name="state_unauthorised_desc">Your session, consent grant, or credential authorization requires renewal.</string>
+    <string name="cd_homigo_logo">Homigo Care official logo</string>
+    <string name="cd_homigo_emblem">Homigo Care emblem</string>
+</resources>

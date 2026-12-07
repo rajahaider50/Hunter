@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="homigo_deep_teal">#0B4F5C</color>
+    <color name="homigo_primary_teal">#17858E</color>
+    <color name="homigo_turquoise">#24B8C4</color>
+    <color name="homigo_warm_orange">#F47A42</color>
+    <color name="homigo_mist_surface">#F4F9F9</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>

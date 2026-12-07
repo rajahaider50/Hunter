@@ -1,0 +1,35 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Environment & Secrets (Never commit)
+.env
+.env.*
+!.env.example
+
+# Signing Keys & Keystores (Never commit)
+debug.keystore
+debug.keystore.base64
+*.keystore
+*.jks
+
+# Firebase Config (Never commit sensitive project configs)
+google-services.json
+firebase-applet-config.json
+
+# Build Artifacts (Distribute via GitHub Releases, not Git commits)
+*.apk
+*.aab

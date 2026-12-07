@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">ہومیگو کیئر</string>
+    <string name="brand_tagline">کیونکہ نگہداشت کا آغاز گھر سے ہوتا ہے</string>
+    <string name="demo_mode_badge">ڈیمو / فرضی ڈیٹا</string>
+    <string name="demo_mode_notice">یہ صرف آزمائشی ماحول ہے۔ اس سے حقیقی طبی سروس، نسخہ یا ادائیگی فعال نہیں ہوتی۔</string>
+    <string name="portal_selector_title">اپنا پورٹل منتخب کریں</string>
+    <string name="portal_selector_subtitle">مریض اور طبی ماہرین کے پورٹل الگ لاگ ان اور حفاظتی اصولوں کے تحت کام کرتے ہیں۔</string>
+    <string name="portal_patient_title">مریض اور خاندان</string>
+    <string name="portal_patient_desc">گھریلو نرسنگ، ڈاکٹر سے مشورہ، ہیلتھ پاسپورٹ اور خاندانی نگہداشت۔</string>
+    <string name="portal_professional_title">طبی ماہر اور پارٹنر</string>
+    <string name="portal_professional_desc">ڈاکٹرز، نرسز، لیبارٹری، فارمیسی اور طبی آلات کے شراکت دار۔</string>
+    <string name="action_continue">جاری رکھیں</string>
+    <string name="action_back">واپس</string>
+    <string name="action_retry">دوبارہ کوشش کریں</string>
+    <string name="action_cancel">منسوخ کریں</string>
+    <string name="action_confirm">تصدیق کریں</string>
+    <string name="language_english">English</string>
+    <string name="language_urdu">اردو</string>
+    <string name="emergency_rescue_title">طبی ایمرجنسی؟ 1122 پر کال کریں</string>
+    <string name="emergency_rescue_subtitle">ہومیگو کیئر ایمبولینس ڈسپیچ سروس نہیں ہے۔ جان لیوا علامات میں فوراً ریسکیو 1122 پر کال کریں۔</string>
+    <string name="state_loading_title">محفوظ طریقے سے لوڈ ہو رہا ہے</string>
+    <string name="state_loading_desc">اجازتوں اور تازہ ریکارڈز کی تصدیق کی جا رہی ہے۔</string>
+    <string name="state_empty_title">ابھی کوئی ریکارڈ موجود نہیں</string>
+    <string name="state_empty_desc">اس وقت یہاں دکھانے کے لیے کوئی معلومات موجود نہیں ہیں۔</string>
+    <string name="state_offline_title">انٹرنیٹ منقطع ہے</string>
+    <string name="state_offline_desc">آپ کا محفوظ مسودہ مقامی طور پر محفوظ ہے۔ جاری رکھنے کے لیے دوبارہ کنیکٹ کریں۔</string>
+    <string name="state_permission_title">اجازت درکار ہے</string>
+    <string name="state_permission_desc">براہ کرم مطلوبہ اجازت دیں یا متبادل دستی طریقہ استعمال کریں۔</string>
+    <string name="state_unauthorised_title">رسائی محدود یا میعاد ختم</string>
+    <string name="state_unauthorised_desc">آپ کا سیشن، رضامندی یا تصدیق شدہ اسناد کی تجدید درکار ہے۔</string>
+    <string name="cd_homigo_logo">ہومیگو کیئر کا سرکاری لوگو</string>
+    <string name="cd_homigo_emblem">ہومیگو کیئر کا نشان</string>
+</resources>
